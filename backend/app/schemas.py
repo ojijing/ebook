@@ -43,7 +43,13 @@ class TextbookToc(BaseModel):
     source: str = "none"
 
 
+class FilterGroupOut(BaseModel):
+    kind: str
+    is_visible: bool
+
+
 class FilterSet(BaseModel):
+    groups: list[FilterGroupOut]
     periods: list[DimensionOut]
     subjects: list[DimensionOut]
     versions: list[DimensionOut]
@@ -59,9 +65,15 @@ class AdminDimension(BaseModel):
     textbook_count: int
 
 
+class AdminFilterGroup(BaseModel):
+    kind: str
+    is_visible: bool
+
+
 class AdminOverview(BaseModel):
     total: int
     visible: int
+    filter_groups: list[AdminFilterGroup]
     periods: list[AdminDimension]
     subjects: list[AdminDimension]
     versions: list[AdminDimension]

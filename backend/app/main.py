@@ -32,6 +32,10 @@ dist = settings.frontend_dist
 if dist.exists():
     app.mount("/assets", StaticFiles(directory=dist / "assets"), name="assets")
 
+    extension_dir = dist / "extension"
+    if extension_dir.exists():
+        app.mount("/extension", StaticFiles(directory=extension_dir, html=True), name="extension")
+
     @app.get("/{full_path:path}", include_in_schema=False)
     def spa(full_path: str):
         candidate = dist / full_path

@@ -1,0 +1,1548 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="智慧教育教材 PDF 下载器浏览器扩展：在国家中小学智慧教育平台教材详情页一键下载原始 PDF。"
+    />
+    <title>智慧教育教材 PDF 下载器 · 浏览器扩展</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <style>
+      :root {
+        --primary: #0b7fd4;
+        --primary-dark: #065e9f;
+        --primary-soft: #eaf5fe;
+        --ink: #102a3d;
+        --muted: #5f7588;
+        --line: #dbe8f1;
+        --surface: #ffffff;
+        --bg: #f5f9fc;
+        --success: #087a56;
+        --success-soft: #e9f9f2;
+        --shadow-sm: 0 8px 24px rgba(16, 42, 61, 0.07);
+        --shadow-md: 0 18px 48px rgba(16, 42, 61, 0.12);
+        --radius: 20px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+        scroll-padding-top: 84px;
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: Inter, "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+        font-size: 15px;
+        line-height: 1.65;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      button {
+        font: inherit;
+      }
+
+      img,
+      svg {
+        display: block;
+      }
+
+      .container {
+        width: min(1180px, calc(100% - 40px));
+        margin: 0 auto;
+      }
+
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 50;
+        border-bottom: 1px solid rgba(219, 232, 241, 0.9);
+        background: rgba(255, 255, 255, 0.9);
+        backdrop-filter: blur(16px);
+      }
+
+      .topbar-inner {
+        min-height: 70px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+      }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 11px;
+        flex: 0 0 auto;
+      }
+
+      .brand-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 11px;
+        box-shadow: 0 8px 18px rgba(11, 127, 212, 0.22);
+      }
+
+      .brand-copy strong {
+        display: block;
+        font-size: 17px;
+        line-height: 1.25;
+        letter-spacing: 0.02em;
+      }
+
+      .brand-copy span {
+        display: block;
+        color: var(--muted);
+        font-size: 11px;
+        line-height: 1.35;
+      }
+
+      .topnav {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+
+      .topnav a {
+        padding: 8px 12px;
+        border-radius: 9px;
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 650;
+        transition: background 0.18s ease, color 0.18s ease;
+      }
+
+      .topnav a:hover {
+        background: var(--primary-soft);
+        color: var(--primary-dark);
+      }
+
+      .topnav .back-link {
+        margin-left: 6px;
+        border: 1px solid var(--line);
+        background: #fff;
+        color: var(--ink);
+      }
+
+      .hero {
+        position: relative;
+        overflow: hidden;
+        border-bottom: 1px solid var(--line);
+        background:
+          radial-gradient(circle at 86% 8%, rgba(34, 184, 230, 0.22), transparent 27%),
+          radial-gradient(circle at 5% 90%, rgba(11, 127, 212, 0.1), transparent 25%),
+          linear-gradient(135deg, #ffffff 10%, #f1f9ff 58%, #eaf4ff 100%);
+        padding: 74px 0 78px;
+      }
+
+      .hero::after {
+        position: absolute;
+        right: -120px;
+        bottom: -190px;
+        width: 420px;
+        height: 420px;
+        border: 1px solid rgba(11, 127, 212, 0.12);
+        border-radius: 50%;
+        box-shadow: 0 0 0 54px rgba(11, 127, 212, 0.035), 0 0 0 108px rgba(11, 127, 212, 0.025);
+        content: "";
+        pointer-events: none;
+      }
+
+      .hero-grid {
+        position: relative;
+        z-index: 1;
+        display: grid;
+        grid-template-columns: minmax(0, 1.05fr) minmax(360px, 0.95fr);
+        align-items: center;
+        gap: 64px;
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 11px;
+        border: 1px solid #c6e1f6;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.78);
+        color: var(--primary-dark);
+        font-size: 12px;
+        font-weight: 750;
+        letter-spacing: 0.03em;
+      }
+
+      .eyebrow-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--success);
+        box-shadow: 0 0 0 3px rgba(8, 122, 86, 0.12);
+      }
+
+      .hero h1 {
+        margin: 18px 0 18px;
+        font-size: clamp(36px, 5vw, 58px);
+        line-height: 1.12;
+        letter-spacing: -0.035em;
+      }
+
+      .hero h1 em {
+        color: var(--primary);
+        font-style: normal;
+      }
+
+      .hero-lead {
+        max-width: 590px;
+        margin: 0;
+        color: var(--muted);
+        font-size: 16px;
+        line-height: 1.8;
+      }
+
+      .hero-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 28px;
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        min-height: 50px;
+        padding: 11px 19px;
+        border: 1px solid transparent;
+        border-radius: 12px;
+        font-weight: 700;
+        transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+      }
+
+      .btn:hover {
+        transform: translateY(-2px);
+      }
+
+      .btn-primary {
+        background: linear-gradient(135deg, #1597db, var(--primary-dark));
+        box-shadow: 0 12px 28px rgba(11, 127, 212, 0.28);
+        color: #fff;
+      }
+
+      .btn-primary:hover {
+        box-shadow: 0 16px 34px rgba(11, 127, 212, 0.34);
+      }
+
+      .btn-ghost {
+        border-color: #c7ddec;
+        background: rgba(255, 255, 255, 0.82);
+        color: var(--ink);
+      }
+
+      .btn-ghost:hover {
+        border-color: #9fcaeb;
+        background: #fff;
+        box-shadow: var(--shadow-sm);
+      }
+
+      .btn svg {
+        width: 19px;
+        height: 19px;
+        flex: 0 0 auto;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      .btn small {
+        display: block;
+        font-size: 10px;
+        font-weight: 600;
+        line-height: 1.2;
+        opacity: 0.78;
+      }
+
+      .btn-label {
+        text-align: left;
+      }
+
+      .meta-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 18px;
+        margin: 24px 0 0;
+        padding: 0;
+        color: #4e6679;
+        font-size: 13px;
+        list-style: none;
+      }
+
+      .meta-list li {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .meta-list svg {
+        width: 15px;
+        height: 15px;
+        fill: none;
+        stroke: var(--success);
+        stroke-width: 2.2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      .hero-visual {
+        position: relative;
+        min-height: 390px;
+        display: grid;
+        place-items: center;
+      }
+
+      .browser-card {
+        width: min(100%, 495px);
+        overflow: hidden;
+        border: 1px solid rgba(191, 217, 236, 0.95);
+        border-radius: 20px;
+        background: #fff;
+        box-shadow: 0 28px 65px rgba(25, 70, 105, 0.18);
+        transform: rotate(1.2deg);
+      }
+
+      .browser-bar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 15px;
+        border-bottom: 1px solid #e6eff5;
+        background: #f7fafc;
+      }
+
+      .browser-dots {
+        display: flex;
+        gap: 5px;
+        flex: 0 0 auto;
+      }
+
+      .browser-dots span {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #c7d5df;
+      }
+
+      .browser-dots span:nth-child(1) {
+        background: #ff8a80;
+      }
+
+      .browser-dots span:nth-child(2) {
+        background: #ffd166;
+      }
+
+      .browser-dots span:nth-child(3) {
+        background: #70d6a6;
+      }
+
+      .browser-url {
+        min-width: 0;
+        flex: 1;
+        padding: 5px 10px;
+        border: 1px solid #e1ebf2;
+        border-radius: 7px;
+        background: #fff;
+        color: #708596;
+        font-size: 10px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .mock-page {
+        display: grid;
+        grid-template-columns: 142px minmax(0, 1fr);
+        gap: 22px;
+        padding: 24px;
+        background: linear-gradient(180deg, #fbfdff, #ffffff);
+      }
+
+      .mock-cover {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        min-height: 190px;
+        padding: 16px;
+        border-radius: 10px 14px 14px 10px;
+        background:
+          radial-gradient(circle at 85% 12%, rgba(255, 255, 255, 0.22), transparent 24%),
+          linear-gradient(145deg, #1aa8df, #075e9d);
+        box-shadow: 0 12px 24px rgba(11, 127, 212, 0.24), inset 5px 0 0 rgba(255, 255, 255, 0.18);
+        color: #fff;
+      }
+
+      .mock-cover small {
+        font-size: 9px;
+        letter-spacing: 0.08em;
+        opacity: 0.82;
+      }
+
+      .mock-cover strong {
+        font-size: 22px;
+        line-height: 1.25;
+      }
+
+      .mock-cover span {
+        font-size: 10px;
+        opacity: 0.88;
+      }
+
+      .mock-info {
+        min-width: 0;
+        padding-top: 2px;
+      }
+
+      .mock-chip {
+        display: inline-block;
+        padding: 3px 7px;
+        border-radius: 999px;
+        background: var(--primary-soft);
+        color: var(--primary-dark);
+        font-size: 9px;
+        font-weight: 700;
+      }
+
+      .mock-info h3 {
+        margin: 10px 0 7px;
+        font-size: 17px;
+        line-height: 1.35;
+      }
+
+      .mock-line {
+        height: 7px;
+        margin: 7px 0;
+        border-radius: 99px;
+        background: #edf3f7;
+      }
+
+      .mock-line.short {
+        width: 63%;
+      }
+
+      .mock-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        margin-top: 13px;
+      }
+
+      .mock-tags span {
+        padding: 3px 7px;
+        border: 1px solid #e2edf5;
+        border-radius: 6px;
+        color: #6d8191;
+        font-size: 9px;
+      }
+
+      .mock-action-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-top: 20px;
+        padding-top: 14px;
+        border-top: 1px solid #edf3f7;
+      }
+
+      .mock-action-row > span {
+        color: #7a8e9d;
+        font-size: 10px;
+      }
+
+      .mock-download-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 11px;
+        border-radius: 8px;
+        background: var(--primary);
+        box-shadow: 0 8px 18px rgba(11, 127, 212, 0.24);
+        color: #fff;
+        font-size: 10px;
+        font-weight: 700;
+      }
+
+      .mock-download-btn svg {
+        width: 12px;
+        height: 12px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      .floating-card {
+        position: absolute;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 10px 13px;
+        border: 1px solid rgba(207, 225, 238, 0.92);
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.94);
+        box-shadow: var(--shadow-md);
+        color: #274257;
+        font-size: 11px;
+        font-weight: 650;
+        backdrop-filter: blur(10px);
+      }
+
+      .floating-card svg {
+        width: 17px;
+        height: 17px;
+        fill: none;
+        stroke: var(--primary);
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      .floating-card.top {
+        top: 8px;
+        left: 0;
+      }
+
+      .floating-card.bottom {
+        right: 0;
+        bottom: 10px;
+      }
+
+      .floating-card.bottom svg {
+        stroke: var(--success);
+      }
+
+      .trust-strip {
+        border-bottom: 1px solid var(--line);
+        background: #fff;
+      }
+
+      .trust-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+      }
+
+      .trust-item {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        padding: 22px 24px;
+        border-right: 1px solid var(--line);
+      }
+
+      .trust-item:first-child {
+        padding-left: 0;
+      }
+
+      .trust-item:last-child {
+        border-right: 0;
+        padding-right: 0;
+      }
+
+      .trust-icon {
+        width: 38px;
+        height: 38px;
+        display: grid;
+        place-items: center;
+        flex: 0 0 auto;
+        border-radius: 11px;
+        background: var(--primary-soft);
+        color: var(--primary);
+      }
+
+      .trust-icon svg {
+        width: 19px;
+        height: 19px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      .trust-item strong {
+        display: block;
+        font-size: 14px;
+      }
+
+      .trust-item span {
+        display: block;
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.45;
+      }
+
+      .section {
+        padding: 76px 0;
+      }
+
+      .section-alt {
+        border-top: 1px solid var(--line);
+        border-bottom: 1px solid var(--line);
+        background: #fff;
+      }
+
+      .section-heading {
+        max-width: 680px;
+        margin-bottom: 34px;
+      }
+
+      .section-kicker {
+        color: var(--primary);
+        font-size: 12px;
+        font-weight: 800;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+
+      .section-heading h2 {
+        margin: 8px 0 10px;
+        font-size: clamp(27px, 3vw, 38px);
+        line-height: 1.2;
+        letter-spacing: -0.025em;
+      }
+
+      .section-heading p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 15px;
+      }
+
+      .steps-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 18px;
+      }
+
+      .step-card {
+        position: relative;
+        padding: 26px 24px 24px;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--surface);
+        box-shadow: var(--shadow-sm);
+      }
+
+      .step-card::after {
+        position: absolute;
+        top: -31px;
+        right: -31px;
+        width: 86px;
+        height: 86px;
+        border-radius: 50%;
+        background: var(--primary-soft);
+        content: "";
+        opacity: 0.75;
+      }
+
+      .step-number {
+        position: relative;
+        z-index: 1;
+        display: inline-grid;
+        width: 38px;
+        height: 38px;
+        place-items: center;
+        border-radius: 11px;
+        background: linear-gradient(135deg, #19a8e4, var(--primary-dark));
+        box-shadow: 0 8px 18px rgba(11, 127, 212, 0.22);
+        color: #fff;
+        font-size: 13px;
+        font-weight: 800;
+      }
+
+      .step-card h3 {
+        margin: 18px 0 8px;
+        font-size: 18px;
+        line-height: 1.35;
+      }
+
+      .step-card p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 14px;
+      }
+
+      .step-card code,
+      .code-pill {
+        padding: 2px 6px;
+        border: 1px solid #d8e8f3;
+        border-radius: 6px;
+        background: #f2f8fc;
+        color: #155b89;
+        font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+        font-size: 12px;
+      }
+
+      .code-pill {
+        white-space: nowrap;
+      }
+
+      .copy-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-top: 10px;
+        padding: 8px 9px 8px 11px;
+        border: 1px solid #dceaf4;
+        border-radius: 9px;
+        background: #f7fbfe;
+      }
+
+      .copy-row + .copy-row {
+        margin-top: 7px;
+      }
+
+      .copy-row code {
+        padding: 0;
+        border: 0;
+        background: transparent;
+        font-size: 12px;
+      }
+
+      .copy-btn {
+        flex: 0 0 auto;
+        padding: 5px 9px;
+        border: 1px solid #c7ddec;
+        border-radius: 7px;
+        background: #fff;
+        color: var(--primary-dark);
+        cursor: pointer;
+        font-size: 11px;
+        font-weight: 700;
+        transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+      }
+
+      .copy-btn:hover {
+        border-color: #92c3e7;
+        background: var(--primary-soft);
+      }
+
+      .copy-btn.is-copied {
+        border-color: #a7dfc6;
+        background: var(--success-soft);
+        color: var(--success);
+      }
+
+      .note-panel {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        margin-top: 20px;
+        padding: 15px 17px;
+        border: 1px solid #cce4f5;
+        border-radius: 13px;
+        background: #f1f9ff;
+        color: #35576f;
+        font-size: 13px;
+      }
+
+      .note-panel svg {
+        width: 19px;
+        height: 19px;
+        flex: 0 0 auto;
+        margin-top: 1px;
+        fill: none;
+        stroke: var(--primary);
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      .note-panel strong {
+        color: var(--ink);
+      }
+
+      .usage-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1.2fr) minmax(300px, 0.8fr);
+        align-items: start;
+        gap: 28px;
+      }
+
+      .usage-list {
+        display: grid;
+        gap: 12px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .usage-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 14px;
+        padding: 18px 20px;
+        border: 1px solid var(--line);
+        border-radius: 15px;
+        background: #fbfdff;
+      }
+
+      .usage-index {
+        display: grid;
+        width: 29px;
+        height: 29px;
+        place-items: center;
+        flex: 0 0 auto;
+        border-radius: 9px;
+        background: var(--primary-soft);
+        color: var(--primary-dark);
+        font-size: 13px;
+        font-weight: 800;
+      }
+
+      .usage-item strong {
+        display: block;
+        margin-bottom: 3px;
+        font-size: 15px;
+      }
+
+      .usage-item p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .usage-item a {
+        color: var(--primary-dark);
+        font-weight: 650;
+        text-decoration: underline;
+        text-decoration-color: #9bc9ea;
+        text-underline-offset: 3px;
+      }
+
+      .side-card {
+        padding: 25px;
+        border-radius: var(--radius);
+        background:
+          radial-gradient(circle at 95% 0%, rgba(34, 184, 230, 0.2), transparent 30%),
+          linear-gradient(155deg, #103d5e, #0c2d45);
+        box-shadow: 0 20px 44px rgba(10, 47, 73, 0.2);
+        color: #fff;
+      }
+
+      .side-card .card-icon {
+        display: grid;
+        width: 42px;
+        height: 42px;
+        place-items: center;
+        margin-bottom: 17px;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.1);
+      }
+
+      .side-card .card-icon svg {
+        width: 21px;
+        height: 21px;
+        fill: none;
+        stroke: #8de0f4;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      .side-card h3 {
+        margin: 0 0 8px;
+        font-size: 19px;
+      }
+
+      .side-card p {
+        margin: 0 0 18px;
+        color: #c4d9e7;
+        font-size: 13px;
+      }
+
+      .side-list {
+        display: grid;
+        gap: 10px;
+        margin: 0;
+        padding: 0;
+        font-size: 13px;
+        list-style: none;
+      }
+
+      .side-list li {
+        display: flex;
+        align-items: flex-start;
+        gap: 9px;
+        color: #e5f3fb;
+      }
+
+      .side-list svg {
+        width: 16px;
+        height: 16px;
+        flex: 0 0 auto;
+        margin-top: 3px;
+        fill: none;
+        stroke: #66d8af;
+        stroke-width: 2.2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      .tips-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+      }
+
+      .tip-card {
+        display: flex;
+        align-items: flex-start;
+        gap: 14px;
+        padding: 20px;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: #fff;
+        box-shadow: var(--shadow-sm);
+      }
+
+      .tip-icon {
+        display: grid;
+        width: 38px;
+        height: 38px;
+        place-items: center;
+        flex: 0 0 auto;
+        border-radius: 11px;
+        background: var(--success-soft);
+        color: var(--success);
+      }
+
+      .tip-icon svg {
+        width: 19px;
+        height: 19px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      .tip-card strong {
+        display: block;
+        margin-bottom: 4px;
+        font-size: 14px;
+      }
+
+      .tip-card p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .faq-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+      }
+
+      details {
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: #fff;
+        box-shadow: 0 5px 16px rgba(16, 42, 61, 0.04);
+      }
+
+      summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 17px 18px;
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 700;
+        list-style: none;
+      }
+
+      summary::-webkit-details-marker {
+        display: none;
+      }
+
+      summary::after {
+        display: grid;
+        width: 21px;
+        height: 21px;
+        place-items: center;
+        flex: 0 0 auto;
+        border-radius: 50%;
+        background: var(--primary-soft);
+        color: var(--primary-dark);
+        content: "+";
+        font-size: 16px;
+        font-weight: 500;
+        line-height: 1;
+      }
+
+      details[open] summary::after {
+        content: "−";
+      }
+
+      details p {
+        margin: 0;
+        padding: 0 18px 17px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .site-footer {
+        border-top: 1px solid var(--line);
+        background: #fff;
+        padding: 30px 0;
+      }
+
+      .footer-inner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .footer-inner a {
+        color: var(--primary-dark);
+        font-weight: 650;
+      }
+
+      :focus-visible {
+        outline: 3px solid rgba(11, 127, 212, 0.3);
+        outline-offset: 3px;
+      }
+
+      @media (max-width: 980px) {
+        .hero-grid {
+          grid-template-columns: 1fr;
+          gap: 46px;
+        }
+
+        .hero-visual {
+          min-height: 360px;
+        }
+
+        .browser-card {
+          max-width: 540px;
+        }
+
+        .floating-card.top {
+          left: 4%;
+        }
+
+        .floating-card.bottom {
+          right: 4%;
+        }
+
+        .usage-layout {
+          grid-template-columns: 1fr;
+        }
+
+        .tips-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media (max-width: 760px) {
+        .container {
+          width: min(100% - 28px, 1180px);
+        }
+
+        .topnav a:not(.back-link) {
+          display: none;
+        }
+
+        .hero {
+          padding: 48px 0 56px;
+        }
+
+        .hero-actions {
+          align-items: stretch;
+          flex-direction: column;
+        }
+
+        .btn {
+          width: 100%;
+        }
+
+        .hero-visual {
+          min-height: 315px;
+        }
+
+        .floating-card {
+          display: none;
+        }
+
+        .browser-card {
+          transform: none;
+        }
+
+        .mock-page {
+          grid-template-columns: 105px minmax(0, 1fr);
+          gap: 16px;
+          padding: 18px;
+        }
+
+        .mock-cover {
+          min-height: 155px;
+          padding: 13px;
+        }
+
+        .mock-cover strong {
+          font-size: 17px;
+        }
+
+        .trust-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .trust-item,
+        .trust-item:first-child,
+        .trust-item:last-child {
+          padding: 16px 0;
+          border-right: 0;
+          border-bottom: 1px solid var(--line);
+        }
+
+        .trust-item:last-child {
+          border-bottom: 0;
+        }
+
+        .section {
+          padding: 56px 0;
+        }
+
+        .steps-grid,
+        .faq-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .footer-inner {
+          align-items: flex-start;
+          flex-direction: column;
+        }
+      }
+
+      @media (max-width: 480px) {
+        .brand-copy span {
+          display: none;
+        }
+
+        .mock-page {
+          grid-template-columns: 1fr;
+        }
+
+        .mock-cover {
+          min-height: 112px;
+        }
+
+        .mock-cover strong {
+          font-size: 20px;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+
+        *,
+        *::before,
+        *::after {
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="container topbar-inner">
+        <a class="brand" href="/" aria-label="返回电子课本导航站">
+          <img class="brand-icon" src="./icon-128.png" width="40" height="40" alt="" />
+          <span class="brand-copy">
+            <strong>电子课本</strong>
+            <span>浏览器扩展</span>
+          </span>
+        </a>
+        <nav class="topnav" aria-label="页面导航">
+          <a href="#install">安装方法</a>
+          <a href="#usage">使用说明</a>
+          <a href="#faq">常见问题</a>
+          <a class="back-link" href="/">返回导航</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="container hero-grid">
+          <div class="hero-copy">
+            <span class="eyebrow"><span class="eyebrow-dot"></span>浏览器扩展 · v1.1.0</span>
+            <h1>一键下载智慧教育<br /><em>教材 PDF</em></h1>
+            <p class="hero-lead">
+              在国家中小学智慧教育平台打开教材详情页，点击下载按钮即可保存原始 PDF。操作简单，下载文件保存在浏览器默认位置。
+            </p>
+            <div class="hero-actions">
+              <a class="btn btn-primary" href="./smartedu-pdf-downloader.zip?v=1.1.0" download>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 3v12m0 0 4-4m-4 4-4-4M5 20h14" />
+                </svg>
+                <span class="btn-label">下载安装包<small>ZIP · 推荐方式 · 约 30 KB</small></span>
+              </a>
+              <a class="btn btn-ghost" href="./smartedu-pdf-downloader.crx?v=1.1.0" download>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 3 4.5 7.5v9L12 21l7.5-4.5v-9L12 3Z" />
+                  <path d="m8.5 12 2.3 2.3 4.7-4.8" />
+                </svg>
+                <span class="btn-label">下载 CRX 安装包<small>备用方式 · 部分浏览器会限制</small></span>
+              </a>
+            </div>
+            <ul class="meta-list" aria-label="扩展特点">
+              <li>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg>
+                支持 Chrome / Edge
+              </li>
+              <li>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg>
+                自动识别教材 PDF
+              </li>
+              <li>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg>
+                安装简单
+              </li>
+            </ul>
+          </div>
+
+          <div class="hero-visual" aria-hidden="true">
+            <div class="floating-card top">
+              <svg viewBox="0 0 24 24"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 20h14" /></svg>
+              一键下载教材 PDF
+            </div>
+            <div class="browser-card">
+              <div class="browser-bar">
+                <div class="browser-dots"><span></span><span></span><span></span></div>
+                <div class="browser-url">basic.smartedu.cn/tchMaterial/detail?contentId=…</div>
+              </div>
+              <div class="mock-page">
+                <div class="mock-cover">
+                  <small>国家中小学智慧教育平台</small>
+                  <strong>语文<br />七年级上册</strong>
+                  <span>义务教育教科书</span>
+                </div>
+                <div class="mock-info">
+                  <span class="mock-chip">教材详情</span>
+                  <h3>义务教育教科书 · 语文</h3>
+                  <div class="mock-line"></div>
+                  <div class="mock-line short"></div>
+                  <div class="mock-tags">
+                    <span>七年级</span>
+                    <span>上册</span>
+                    <span>统编版</span>
+                    <span>PDF</span>
+                  </div>
+                  <div class="mock-action-row">
+                    <span>已登录平台账号</span>
+                    <span class="mock-download-btn">
+                      <svg viewBox="0 0 24 24"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 20h14" /></svg>
+                      下载教材 PDF
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="floating-card bottom">
+              <svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6" /></svg>
+              保存到浏览器下载目录
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="trust-strip" aria-label="扩展特点">
+        <div class="container trust-grid">
+          <div class="trust-item">
+            <div class="trust-icon">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 20h14" /></svg>
+            </div>
+            <div>
+              <strong>教材详情页直接下载</strong>
+              <span>打开教材详情页，即可看到下载按钮</span>
+            </div>
+          </div>
+          <div class="trust-item">
+            <div class="trust-icon">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10l4 4v12H5V4Z" /><path d="M14 4v5h5M8 13h8M8 17h6" /></svg>
+            </div>
+            <div>
+              <strong>自动识别 PDF 文件</strong>
+              <span>自动查找当前教材文件</span>
+            </div>
+          </div>
+          <div class="trust-item">
+            <div class="trust-icon">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10" /></svg>
+            </div>
+            <div>
+              <strong>下载位置清晰</strong>
+              <span>文件保存到浏览器默认下载目录，方便查找</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="install">
+        <div class="container">
+          <div class="section-heading">
+            <span class="section-kicker">Installation</span>
+            <h2>三步完成安装</h2>
+            <p>推荐使用 ZIP 解压后加载，全程在浏览器中完成。</p>
+          </div>
+
+          <div class="steps-grid">
+            <article class="step-card">
+              <span class="step-number">01</span>
+              <h3>下载并解压安装包</h3>
+              <p>点击上方按钮下载 ZIP，解压后会得到 <code>smartedu-pdf-downloader</code> 文件夹。请保持文件夹内部文件完整。</p>
+            </article>
+
+            <article class="step-card">
+              <span class="step-number">02</span>
+              <h3>打开浏览器扩展管理页</h3>
+              <p>复制下面的地址到浏览器地址栏打开。网页无法直接跳转到浏览器内部页面，需要手动粘贴。</p>
+              <div class="copy-row">
+                <code>chrome://extensions/</code>
+                <button class="copy-btn" type="button" data-copy="chrome://extensions/">复制</button>
+              </div>
+              <div class="copy-row">
+                <code>edge://extensions/</code>
+                <button class="copy-btn" type="button" data-copy="edge://extensions/">复制</button>
+              </div>
+            </article>
+
+            <article class="step-card">
+              <span class="step-number">03</span>
+              <h3>开启开发者模式并加载</h3>
+              <p>打开页面右上角的“开发者模式”，点击“加载已解压的扩展程序”，选择解压后的 <code>smartedu-pdf-downloader</code> 文件夹即可。</p>
+            </article>
+          </div>
+
+          <div class="note-panel">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></svg>
+            <div>
+              <strong>关于 CRX 安装包：</strong>
+              Chrome 和 Edge 可能限制安装非应用商店来源的 CRX。如果无法安装，请使用 ZIP 方式，功能一致。安装完成后，建议点击浏览器右上角拼图图标，把扩展固定到工具栏。
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section section-alt" id="usage">
+        <div class="container">
+          <div class="section-heading">
+            <span class="section-kicker">How to use</span>
+            <h2>安装后这样下载教材</h2>
+            <p>扩展只在你主动点击时工作，不会在后台自动下载。</p>
+          </div>
+
+          <div class="usage-layout">
+            <ol class="usage-list">
+              <li class="usage-item">
+                <span class="usage-index">1</span>
+                <div>
+                  <strong>登录国家中小学智慧教育平台</strong>
+                  <p>打开 <a href="https://basic.smartedu.cn" target="_blank" rel="noopener noreferrer">basic.smartedu.cn</a>，使用自己的账号登录。</p>
+                </div>
+              </li>
+              <li class="usage-item">
+                <span class="usage-index">2</span>
+                <div>
+                  <strong>打开教材详情页</strong>
+                  <p>在平台中找到需要下载的教材，进入对应的教材详情页面。</p>
+                </div>
+              </li>
+              <li class="usage-item">
+                <span class="usage-index">3</span>
+                <div>
+                  <strong>点击下载按钮</strong>
+                  <p>点击页面右下角的“下载教材 PDF”，或点击浏览器工具栏中的扩展图标。</p>
+                </div>
+              </li>
+              <li class="usage-item">
+                <span class="usage-index">4</span>
+                <div>
+                  <strong>查看下载文件</strong>
+                  <p>PDF 会自动保存到浏览器默认下载目录，文件名为教材名称。</p>
+                </div>
+              </li>
+            </ol>
+
+            <aside class="side-card">
+              <div class="card-icon">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v6c0 4 2.8 7.3 7 9 4.2-1.7 7-5 7-9V6l-7-3Z" /><path d="m9 12 2 2 4-4" /></svg>
+              </div>
+              <h3>使用前确认</h3>
+              <p>请确保当前账号可以正常查看该教材，扩展只会保存你有权限访问的文件。</p>
+              <ul class="side-list">
+                <li>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg>
+                  已在同一浏览器登录平台账号
+                </li>
+                <li>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg>
+                  当前打开的是教材详情页面
+                </li>
+                <li>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg>
+                  浏览器允许该扩展下载文件
+                </li>
+                <li>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg>
+                  登录过期时，重新登录并刷新页面
+                </li>
+              </ul>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="tips">
+        <div class="container">
+          <div class="section-heading">
+            <span class="section-kicker">Tips</span>
+            <h2>使用小贴士</h2>
+            <p>几个简单设置，让下载教材更顺手。</p>
+          </div>
+          <div class="tips-grid">
+            <article class="tip-card">
+              <div class="tip-icon">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M5 8l7-5 7 5M5 16l7 5 7-5" /></svg>
+              </div>
+              <div>
+                <strong>固定到工具栏</strong>
+                <p>点击浏览器右上角拼图图标，把扩展固定到工具栏，之后点击图标也可以下载当前教材。</p>
+              </div>
+            </article>
+            <article class="tip-card">
+              <div class="tip-icon">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg>
+              </div>
+              <div>
+                <strong>保持登录状态</strong>
+                <p>如果长时间未使用，请重新登录平台并刷新教材页面，再点击下载按钮。</p>
+              </div>
+            </article>
+            <article class="tip-card">
+              <div class="tip-icon">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M5 8l7-5 7 5M5 16l7 5 7-5" /></svg>
+              </div>
+              <div>
+                <strong>仅下载有权限的教材</strong>
+                <p>请仅保存自己可以正常查看和使用的教材文件，尊重内容版权与平台规则。</p>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section section-alt" id="faq">
+        <div class="container">
+          <div class="section-heading">
+            <span class="section-kicker">FAQ</span>
+            <h2>常见问题</h2>
+            <p>如果安装或使用中遇到问题，可以先看这里。</p>
+          </div>
+
+          <div class="faq-grid">
+            <details open>
+              <summary>为什么推荐 ZIP，而不是直接安装 CRX？</summary>
+              <p>Chrome 和 Edge 对非应用商店来源的 CRX 安装有较严格限制，不同浏览器版本可能阻止安装。使用 ZIP 解压后通过“加载已解压的扩展程序”安装最稳定，两种安装包功能一致。</p>
+            </details>
+            <details>
+              <summary>点击后提示未检测到登录信息怎么办？</summary>
+              <p>请确认已经在同一个浏览器中登录 basic.smartedu.cn，然后刷新教材详情页再点击下载。如果仍然提示登录失效，请退出后重新登录平台。</p>
+            </details>
+            <details>
+              <summary>为什么提示当前教材没有可下载的 PDF？</summary>
+              <p>部分教材可能只提供图片、音频或在线阅读内容，没有可下载的 PDF 文件。扩展会直接提示，不会生成无效文件。</p>
+            </details>
+            <details>
+              <summary>PDF 会下载到哪里？</summary>
+              <p>文件会保存到浏览器设置的默认下载目录，文件名使用教材标题。如果浏览器开启了“下载前询问保存位置”，会先弹出保存对话框。</p>
+            </details>
+            <details>
+              <summary>支持 Firefox 或手机浏览器吗？</summary>
+              <p>当前安装包面向桌面版 Chrome 和 Edge 制作，尚未适配 Firefox 和手机浏览器。</p>
+            </details>
+            <details>
+              <summary>插件更新后需要重新安装吗？</summary>
+              <p>下载最新 ZIP 并解压覆盖原文件夹后，在扩展管理页点击该扩展的“重新加载”按钮即可。</p>
+            </details>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <span>智慧教育教材 PDF 下载器 · v1.1.0</span>
+        <span><a href="/">返回电子课本导航站</a> · 请仅下载有权限访问的教材文件</span>
+      </div>
+    </footer>
+
+    <script>
+      document.querySelectorAll("[data-copy]").forEach((button) => {
+        button.addEventListener("click", async () => {
+          const text = button.getAttribute("data-copy") || "";
+          try {
+            if (navigator.clipboard && window.isSecureContext) {
+              await navigator.clipboard.writeText(text);
+            } else {
+              const input = document.createElement("textarea");
+              input.value = text;
+              input.setAttribute("readonly", "");
+              input.style.position = "fixed";
+              input.style.opacity = "0";
+              document.body.appendChild(input);
+              input.select();
+              document.execCommand("copy");
+              input.remove();
+            }
+            button.textContent = "已复制";
+            button.classList.add("is-copied");
+            window.setTimeout(() => {
+              button.textContent = "复制";
+              button.classList.remove("is-copied");
+            }, 1600);
+          } catch {
+            button.textContent = "请手动复制";
+          }
+        });
+      });
+    </script>
+  </body>
+</html>

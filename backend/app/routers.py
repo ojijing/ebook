@@ -7,7 +7,15 @@ from sqlalchemy.orm import Session, selectinload
 from .audio_files import get_audio_groups, stream_textbook_audio
 from .auth import require_admin_token
 from .config import BASE_DIR, settings
-from .crud import DIMENSION_MAP, browse_query, count_query, facet_for_kind, public_conditions
+from .crud import (
+    DIMENSION_MAP,
+    browse_query,
+    count_query,
+    facet_for_kind,
+    get_filter_group_visibility,
+    public_conditions,
+    set_filter_group_visibility,
+)
 from .database import get_db
 from .models import Textbook
 from .pdf_files import ensure_textbook_pdf
@@ -22,9 +30,11 @@ from .toc import get_textbook_toc
 from .sync import SyncStatusOut, get_sync_status, start_sync_job
 from .schemas import (
     AdminDimension,
+    AdminFilterGroup,
     AdminOverview,
     BulkToggleIn,
     DimensionOut,
+    FilterGroupOut,
     FilterSet,
     TextbookOut,
     TextbookPage,
@@ -34,15 +44,6 @@ from .schemas import (
 
 router = APIRouter(prefix="/api", tags=["frontend"])
 admin_router = APIRouter(prefix="/api/admin", tags=["admin"], dependencies=[Depends(require_admin_token)])
-
-KIND_LABELS = {
-    "period": "学段",
-    "subject": "学科",
-    "version": "版本",
-    "grade": "年级",
-    "term": "学期",
-}
-
 
 def textbook_to_out(row: Textbook) -> TextbookOut:
     return TextbookOut(
@@ -92,11 +93,21 @@ def filters(
     term_id: int | None = Query(default=None, alias="term_id"),
     db: Session = Depends(get_db),
 ):
+    visibility = get_filter_group_visibility(db)
     values = dimension_filters(period_id, subject_id, version_id, grade_id, term_id)
+    visible_values = {
+        kind: value if visibility.get(kind, True) else None
+        for kind, value in values.items()
+    }
     mapping = {"period": "periods", "subject": "subjects", "version": "versions", "grade": "grades", "term": "terms"}
-    result = {}
+    result = {
+        "groups": [
+            FilterGroupOut(kind=kind, is_visible=visibility[kind])
+            for kind in DIMENSION_MAP
+        ]
+    }
     for kind, field in mapping.items():
-        rows = facet_for_kind(db, kind, values)
+        rows = facet_for_kind(db, kind, visible_values) if visibility.get(kind, True) else []
         result[field] = [DimensionOut(id=item.id, name=item.name, is_visible=True, count=count) for item, count in rows]
     return FilterSet(**result)
 
@@ -113,13 +124,14 @@ def textbooks(
     page_size: int = Query(default=25, ge=1, le=100),
     db: Session = Depends(get_db),
 ):
+    visibility = get_filter_group_visibility(db)
     query = browse_query(
         db,
-        period_id=period_id,
-        subject_id=subject_id,
-        version_id=version_id,
-        grade_id=grade_id,
-        term_id=term_id,
+        period_id=period_id if visibility["period"] else None,
+        subject_id=subject_id if visibility["subject"] else None,
+        version_id=version_id if visibility["version"] else None,
+        grade_id=grade_id if visibility["grade"] else None,
+        term_id=term_id if visibility["term"] else None,
         q=q,
     )
     total = count_query(db, query)
@@ -222,6 +234,7 @@ def admin_sync_thumbnails(db: Session = Depends(get_db)):
 def admin_overview(db: Session = Depends(get_db)):
     total = db.execute(select(func.count(Textbook.id))).scalar_one()
     visible = db.execute(select(func.count(Textbook.id)).join(Textbook.period, isouter=True).join(Textbook.subject, isouter=True).join(Textbook.version, isouter=True).join(Textbook.grade, isouter=True).join(Textbook.term, isouter=True).where(*public_conditions())).scalar_one()
+    group_visibility = get_filter_group_visibility(db)
 
     def collect(kind: str):
         model = validate_kind(kind)
@@ -236,6 +249,10 @@ def admin_overview(db: Session = Depends(get_db)):
     return AdminOverview(
         total=total,
         visible=visible,
+        filter_groups=[
+            AdminFilterGroup(kind=kind, is_visible=group_visibility[kind])
+            for kind in DIMENSION_MAP
+        ],
         periods=collect("period"),
         subjects=collect("subject"),
         versions=collect("version"),
@@ -285,6 +302,13 @@ def bulk_toggle(payload: BulkToggleIn, db: Session = Depends(get_db)):
     db.query(model).update({model.is_visible: payload.is_visible}, synchronize_session=False)
     db.commit()
     return {"ok": True, "kind": payload.kind, "is_visible": payload.is_visible}
+
+
+@admin_router.patch("/filter-groups/{kind}")
+def toggle_filter_group(kind: str, payload: ToggleIn, db: Session = Depends(get_db)):
+    validate_kind(kind)
+    row = set_filter_group_visibility(db, kind, payload.is_visible)
+    return {"ok": True, "kind": kind, "is_visible": row.is_visible}
 
 
 @admin_router.patch("/textbooks/{textbook_id}")

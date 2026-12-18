@@ -61,6 +61,14 @@ export function bulkToggleDimension(kind, visible, token) {
   })
 }
 
+export function toggleFilterGroup(kind, visible, token) {
+  return request(`/api/admin/filter-groups/${kind}`, {
+    method: 'PATCH',
+    headers: adminHeaders(token),
+    body: JSON.stringify({ is_visible: visible }),
+  })
+}
+
 export function getResourceAuth(token) {
   return request('/api/admin/resource-auth', { headers: adminHeaders(token) })
 }

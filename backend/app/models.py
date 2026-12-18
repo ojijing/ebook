@@ -63,6 +63,14 @@ class Textbook(Base):
     )
 
 
+class FilterGroupSetting(Base):
+    __tablename__ = "filter_group_settings"
+
+    kind: Mapped[str] = mapped_column(String(20), primary_key=True)
+    is_visible: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), onupdate=func.now(), nullable=False)
+
+
 class ResourceAuthSetting(Base):
     __tablename__ = "resource_auth_settings"
 

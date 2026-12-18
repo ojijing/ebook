@@ -81,6 +81,30 @@ button[type="submit"] { background: linear-gradient(135deg, var(--primary), var(
 }
 .filter-title { display: flex; align-items: baseline; justify-content: space-between; color: var(--muted); font-size: 13px; }
 .filter-title h2 { margin: 0; font-size: 19px; color: var(--ink); }
+.catalog-search {
+  display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: center; gap: 10px;
+  margin-top: 16px; padding: 6px 6px 6px 14px;
+  border: 1px solid #d7e6f1; border-radius: 13px; background: #f9fcfe;
+  transition: border-color .18s, box-shadow .18s, background .18s;
+}
+.catalog-search:focus-within {
+  border-color: #8ac5ec; background: #fff; box-shadow: 0 0 0 4px rgba(25,167,224,.1);
+}
+.catalog-search svg {
+  width: 18px; height: 18px; fill: none; stroke: #7b93a5;
+  stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+}
+.catalog-search input {
+  width: 100%; min-width: 0; padding: 8px 2px; border: 0; background: transparent;
+  box-shadow: none !important; font-size: 14px; outline: none;
+}
+.catalog-search button[type="submit"] {
+  min-height: 36px; padding: 7px 16px; border-radius: 9px; font-size: 13px; box-shadow: none;
+}
+.filter-empty {
+  margin-top: 16px; padding: 18px 16px; border: 1px dashed #d5e4ee; border-radius: 13px;
+  background: #fbfdfe; color: var(--muted); font-size: 13px; text-align: center;
+}
 .filter-groups {
   display: grid;
   grid-template-columns: 1fr;
@@ -120,8 +144,9 @@ button[type="submit"] { background: linear-gradient(135deg, var(--primary), var(
 .chip.active i { color: rgba(255,255,255,.75); }
 
 .result-area { min-width: 0; }
-.result-head { margin-bottom: 18px; }
+.result-head { display: flex; align-items: baseline; gap: 6px 12px; flex-wrap: wrap; margin-bottom: 18px; }
 .result-head h2 { margin: 0; font-size: 24px; }
+.result-count { color: var(--muted); font-size: 13px; }
 .book-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 22px; }
 .book-card {
   overflow: hidden; background: var(--surface); border: 1px solid #e4eef5;
@@ -170,6 +195,19 @@ button[type="submit"] { background: linear-gradient(135deg, var(--primary), var(
 .admin-panel { background:#fff; border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); padding:26px; margin-bottom:28px; }
 .bulk-row { display:flex; justify-content:space-between; align-items:center; gap:16px; background:#f6fafc; border-radius:12px; padding:12px 16px; margin-bottom:20px; }
 .bulk-row div { display:flex; gap:8px; }
+.subsection-head { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:14px; }
+.subsection-head h3 { margin:0 0 3px; font-size:16px; color:var(--ink); }
+.subsection-head p { margin:0; color:var(--muted); font-size:12px; }
+.subsection-divider { height:1px; margin:26px 0; background:var(--line); }
+.filter-group-admin-grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:12px; }
+.filter-group-admin-card {
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  padding:14px; border:1px solid #e3eef5; border-radius:14px; background:#fbfdfe;
+  transition:opacity .18s, background .18s;
+}
+.filter-group-admin-card.off { opacity:.64; background:#f7fafc; }
+.filter-group-admin-card h3 { margin:0; font-size:14px; }
+.filter-group-admin-card p { margin:3px 0 0; color:var(--muted); font-size:11px; }
 .bulk-row .danger { background:#fff1f0; color:#b42318; }
 .dimension-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(235px,1fr)); gap:16px; }
 .dimension-card { display:flex; justify-content:space-between; align-items:center; gap:12px; border:1px solid #e3eef5; border-radius:14px; padding:16px; background:#fbfdfe; }
@@ -570,4 +608,16 @@ button[type="submit"] { background: linear-gradient(135deg, var(--primary), var(
 .sync-message { margin:12px 0 0; color:var(--muted); font-size:12px; }
 @media (max-width:900px) {
   .sync-action-grid { grid-template-columns:1fr; }
+}
+
+@media (max-width: 1100px) {
+  .filter-group-admin-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+@media (max-width: 760px) {
+  .filter-group-admin-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 520px) {
+  .filter-group-admin-grid { grid-template-columns:1fr; }
+  .catalog-search { grid-template-columns:18px minmax(0,1fr); }
+  .catalog-search button[type="submit"] { grid-column:1 / -1; width:100%; }
 }

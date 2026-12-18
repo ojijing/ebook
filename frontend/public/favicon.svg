@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="bg" x1="8" y1="6" x2="56" y2="60" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#25b4ed"/>
+      <stop offset="1" stop-color="#075b9b"/>
+    </linearGradient>
+    <linearGradient id="page" x1="15" y1="20" x2="49" y2="49" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#e6f5ff"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="url(#bg)"/>
+  <circle cx="50" cy="12" r="16" fill="#ffffff" opacity=".10"/>
+  <circle cx="12" cy="57" r="19" fill="#001b36" opacity=".10"/>
+  <path d="M12 21.5c6.2-2.1 12.4-1.9 19 1.4v26.2c-6.1-2.9-12.4-3.1-19-1.4V21.5Z" fill="url(#page)"/>
+  <path d="M52 21.5c-6.2-2.1-12.4-1.9-19 1.4v26.2c6.1-2.9 12.4-3.1 19-1.4V21.5Z" fill="url(#page)" opacity=".94"/>
+  <path d="M32 23v26" stroke="#0b6eaf" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M41.5 12.5h9v10.3l-4.5-2.6-4.5 2.6V12.5Z" fill="#ffd166"/>
+  <path d="M18 29c3.9-1.1 7.7-1 11.4.7M18 34c3.9-1.1 7.7-1 11.4.7M18 39c3.9-1.1 7.7-1 11.4.7" stroke="#0d7fc1" stroke-width="2" stroke-linecap="round" opacity=".42"/>
+  <path d="M46 29c-3.9-1.1-7.7-1-11.4.7M46 34c-3.9-1.1-7.7-1-11.4.7" stroke="#0d7fc1" stroke-width="2" stroke-linecap="round" opacity=".42"/>
+</svg>

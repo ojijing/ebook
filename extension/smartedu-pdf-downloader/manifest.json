@@ -1,0 +1,47 @@
+{
+  "manifest_version": 3,
+  "name": "智慧教育教材 PDF 下载器",
+  "version": "1.1.0",
+  "description": "在智慧教育平台教材详情页一键下载原始 PDF，使用当前登录状态自动生成平台签名。",
+  "homepage_url": "https://ebook.zcjykj.com/extension/",
+  "permissions": [
+    "activeTab",
+    "downloads"
+  ],
+  "host_permissions": [
+    "https://*.ykt.cbern.com.cn/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "下载当前教材 PDF",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://basic.smartedu.cn/tchMaterial/detail*"
+      ],
+      "js": [
+        "shared.js",
+        "content.js"
+      ],
+      "css": [
+        "content.css"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}

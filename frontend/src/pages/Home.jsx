@@ -3,14 +3,14 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { getFilters, getTextbooks } from '../services/api.js'
 
 const FILTER_GROUPS = [
-  { key: 'period_id', field: 'periods', label: '学段' },
-  { key: 'subject_id', field: 'subjects', label: '学科' },
-  { key: 'version_id', field: 'versions', label: '版本' },
-  { key: 'grade_id', field: 'grades', label: '年级' },
-  { key: 'term_id', field: 'terms', label: '册别' },
+  { kind: 'period', key: 'period_id', field: 'periods', label: '学段' },
+  { kind: 'subject', key: 'subject_id', field: 'subjects', label: '学科' },
+  { kind: 'version', key: 'version_id', field: 'versions', label: '版本' },
+  { kind: 'grade', key: 'grade_id', field: 'grades', label: '年级' },
+  { kind: 'term', key: 'term_id', field: 'terms', label: '册别' },
 ]
 
-const FILTER_ORDER = ['period_id', 'subject_id', 'version_id', 'grade_id', 'term_id']
+const FILTER_ORDER = FILTER_GROUPS.map(group => group.key)
 const PAGE_SIZE = 25
 
 function SkeletonGrid({ count = PAGE_SIZE }) {
@@ -28,8 +28,17 @@ export default function Home() {
   const [loading, setLoading] = useState(true)
   const [facetLoading, setFacetLoading] = useState(true)
   const [error, setError] = useState('')
+  const [searchText, setSearchText] = useState(() => searchParams.get('q') || '')
 
   const selected = useMemo(() => Object.fromEntries(searchParams.entries()), [searchParams])
+  const groupVisibility = useMemo(
+    () => Object.fromEntries((filters?.groups || []).map(group => [group.kind, group.is_visible])),
+    [filters],
+  )
+  const visibleGroups = useMemo(
+    () => FILTER_GROUPS.filter(group => groupVisibility[group.kind] !== false),
+    [groupVisibility],
+  )
   const filterQueryString = useMemo(() => {
     const params = new URLSearchParams()
     for (const key of FILTER_ORDER) {
@@ -59,6 +68,22 @@ export default function Home() {
     return () => { alive = false }
   }, [resultQueryString])
 
+  useEffect(() => {
+    setSearchText(selected.q || '')
+  }, [selected.q])
+
+  useEffect(() => {
+    if (!filters?.groups) return
+    const hiddenKeys = FILTER_GROUPS
+      .filter(group => groupVisibility[group.kind] === false)
+      .map(group => group.key)
+    if (!hiddenKeys.some(key => searchParams.has(key))) return
+    const next = new URLSearchParams(searchParams)
+    hiddenKeys.forEach(key => next.delete(key))
+    next.delete('page')
+    setSearchParams(next, { replace: true })
+  }, [filters, groupVisibility, searchParams, setSearchParams])
+
   function updateParams(mutator, resetPage = true) {
     const next = new URLSearchParams(searchParams)
     mutator(next)
@@ -79,9 +104,8 @@ export default function Home() {
   }
 
   function resetFilters() {
-    const next = new URLSearchParams()
-    if (selected.q) next.set('q', selected.q)
-    setSearchParams(next, { replace: true })
+    setSearchText('')
+    setSearchParams(new URLSearchParams(), { replace: true })
   }
 
   function submitSearch(event) {
@@ -100,9 +124,9 @@ export default function Home() {
       <section className="hero">
         <div className="container hero-grid">
           <div>
-            <span className="hero-eyebrow">按学段 · 学科 · 版本 · 年级导航</span>
+            <span className="hero-eyebrow">中小学电子课本导航</span>
             <h1>快速找到需要的<br />电子课本与 PDF</h1>
-            <p className="hero-text">按学段、学科、版本、年级和册别组织内容，提供清晰的现代浏览体验。筛选条件可由后台按需控制展示与隐藏。</p>
+            <p className="hero-text">按学段、学科、版本、年级和册别筛选，在线预览并下载教材 PDF。</p>
           </div>
         </div>
       </section>
@@ -110,46 +134,67 @@ export default function Home() {
       <div className="container browse-layout">
         <aside className="filter-panel" aria-label="教材筛选">
           <div className="filter-title">
-            <h2>筛选条件</h2>
+            <h2>筛选与搜索</h2>
             <div className="filter-title-actions">
               {facetLoading && <span>更新中…</span>}
               <button className="mini-reset" onClick={resetFilters} disabled={!activeCount}>清空筛选</button>
             </div>
           </div>
-          <div className="filter-groups">
-          {FILTER_GROUPS.map((group, index) => {
-            const previousKey = index > 0 ? FILTER_ORDER[index - 1] : null
-            if (index > 0 && !selected[previousKey]) return null
 
-            const options = filters?.[group.field] || []
-            const selectedValue = selected[group.key]
-            return (
-              <div className="filter-group" key={group.key}>
-                <div className="group-label">
-                  <span>{group.label}</span>
-                </div>
-                <div className="chip-wrap">
-                  {facetLoading && <span className="muted">正在加载可选项…</span>}
-                  {!facetLoading && options.map(option => (
-                    <button
-                      key={option.id}
-                      className={`chip ${String(option.id) === selectedValue ? 'active' : ''}`}
-                      onClick={() => selectCondition(group.key, option.id)}
-                    >
-                      {option.name}
-                    </button>
-                  ))}
-                  {!facetLoading && options.length === 0 && <span className="muted">当前组合暂无可选项</span>}
-                </div>
-              </div>
-            )
-          })}
-          </div>
+          <form className="catalog-search" onSubmit={submitSearch}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+            <input
+              type="search"
+              value={searchText}
+              onChange={event => setSearchText(event.target.value)}
+              placeholder="搜索教材名称、学科或版本"
+              aria-label="搜索教材"
+            />
+            <button type="submit">搜索</button>
+          </form>
+
+          {visibleGroups.length > 0 ? (
+            <div className="filter-groups">
+              {visibleGroups.map((group, index) => {
+                const previousKey = index > 0 ? visibleGroups[index - 1].key : null
+                if (index > 0 && !selected[previousKey]) return null
+
+                const options = filters?.[group.field] || []
+                const selectedValue = selected[group.key]
+                return (
+                  <div className="filter-group" key={group.kind}>
+                    <div className="group-label">
+                      <span>{group.label}</span>
+                    </div>
+                    <div className="chip-wrap">
+                      {facetLoading && <span className="muted">正在加载可选项…</span>}
+                      {!facetLoading && options.map(option => (
+                        <button
+                          key={option.id}
+                          className={`chip ${String(option.id) === selectedValue ? 'active' : ''}`}
+                          onClick={() => selectCondition(group.key, option.id)}
+                        >
+                          {option.name}
+                        </button>
+                      ))}
+                      {!facetLoading && options.length === 0 && <span className="muted">当前组合暂无可选项</span>}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          ) : (
+            <div className="filter-empty">当前暂无可筛选条件</div>
+          )}
         </aside>
 
         <section className="result-area" aria-live="polite">
           <div className="result-head">
             <h2>课本列表</h2>
+            {books && <span className="result-count">共 {books.total} 本</span>}
           </div>
 
           {error && <div className="alert error">{error}</div>}

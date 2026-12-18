@@ -1,0 +1,164 @@
+#ncet-pdf-downloader-root {
+  all: initial;
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 2147483647;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  box-sizing: border-box;
+  color: #f7fbf9;
+  font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.4;
+  pointer-events: none;
+}
+
+#ncet-pdf-downloader-root *,
+#ncet-pdf-downloader-root *::before,
+#ncet-pdf-downloader-root *::after {
+  box-sizing: border-box;
+}
+
+#ncet-pdf-downloader-root .ncet-pdf-downloader__button {
+  all: initial;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  max-width: min(280px, calc(100vw - 24px));
+  padding: 10px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 10px;
+  background: #0b7fd4;
+  box-shadow: 0 10px 28px rgba(11, 127, 212, 0.26);
+  color: #ffffff;
+  cursor: pointer;
+  font: 600 14px/1.2 "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+  letter-spacing: 0;
+  pointer-events: auto;
+  transition: background-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+  user-select: none;
+}
+
+#ncet-pdf-downloader-root .ncet-pdf-downloader__button:hover {
+  background: #065e9f;
+  box-shadow: 0 12px 32px rgba(11, 127, 212, 0.32);
+  transform: translateY(-1px);
+}
+
+#ncet-pdf-downloader-root .ncet-pdf-downloader__button:focus-visible {
+  outline: 3px solid rgba(34, 197, 153, 0.42);
+  outline-offset: 3px;
+}
+
+#ncet-pdf-downloader-root .ncet-pdf-downloader__button:active {
+  transform: translateY(0);
+}
+
+#ncet-pdf-downloader-root .ncet-pdf-downloader__button:disabled {
+  cursor: wait;
+  opacity: 0.82;
+  transform: none;
+}
+
+#ncet-pdf-downloader-root .ncet-pdf-downloader__icon {
+  display: block;
+  width: 19px;
+  height: 19px;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#ncet-pdf-downloader-root .ncet-pdf-downloader__label {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  color: inherit;
+  font: inherit;
+  letter-spacing: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#ncet-pdf-downloader-root .ncet-pdf-downloader__spinner {
+  display: none;
+  width: 17px;
+  height: 17px;
+  flex: 0 0 auto;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  animation: ncet-pdf-downloader-spin 720ms linear infinite;
+}
+
+#ncet-pdf-downloader-root .ncet-pdf-downloader__button[data-loading="true"] .ncet-pdf-downloader__icon {
+  display: none;
+}
+
+#ncet-pdf-downloader-root .ncet-pdf-downloader__button[data-loading="true"] .ncet-pdf-downloader__spinner {
+  display: block;
+}
+
+#ncet-pdf-downloader-root .ncet-pdf-downloader__status {
+  max-width: min(340px, calc(100vw - 24px));
+  padding: 10px 13px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  background: #10293c;
+  box-shadow: 0 10px 28px rgba(11, 127, 212, 0.22);
+  color: #f7fbf9;
+  font: 500 13px/1.5 "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+
+#ncet-pdf-downloader-root .ncet-pdf-downloader__status[data-kind="success"] {
+  border-color: rgba(52, 211, 153, 0.44);
+}
+
+#ncet-pdf-downloader-root .ncet-pdf-downloader__status[data-kind="error"] {
+  border-color: rgba(248, 113, 113, 0.42);
+  background: #3a2022;
+}
+
+#ncet-pdf-downloader-root .ncet-pdf-downloader__status[hidden] {
+  display: none;
+}
+
+@keyframes ncet-pdf-downloader-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 640px) {
+  #ncet-pdf-downloader-root {
+    right: 12px;
+    bottom: 12px;
+    font-size: 13px;
+  }
+
+  #ncet-pdf-downloader-root .ncet-pdf-downloader__button {
+    min-height: 42px;
+    padding: 9px 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #ncet-pdf-downloader-root .ncet-pdf-downloader__button {
+    transition: none;
+  }
+
+  #ncet-pdf-downloader-root .ncet-pdf-downloader__spinner {
+    animation-duration: 1400ms;
+  }
+}

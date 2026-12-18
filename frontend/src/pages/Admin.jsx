@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { bulkToggleDimension, getAdminOverview, getAdminTextbooks, getResourceAuth, getSyncStatus, startTextbookSync, startThumbnailSync, toggleDimension, toggleTextbook, updateResourceAuth } from '../services/api.js'
+import { bulkToggleDimension, getAdminOverview, getAdminTextbooks, getResourceAuth, getSyncStatus, startTextbookSync, startThumbnailSync, toggleDimension, toggleFilterGroup, toggleTextbook, updateResourceAuth } from '../services/api.js'
 
 const CONDITION_TABS = [
   { kind: 'period', field: 'periods', label: '学段' },
@@ -13,7 +13,7 @@ const ADMIN_SECTIONS = [
   { id: 'overview', label: '数据总览', desc: '查看教材可见性与资源认证状态' },
   { id: 'resource', label: '资源认证', desc: '更新电子教材 PDF 接口的 x-nd-auth' },
   { id: 'sync', label: '数据同步', desc: '获取最新教材列表并下载缺失缩略图' },
-  { id: 'dimensions', label: '维度条件', desc: '控制学段、学科、版本、年级和册别' },
+  { id: 'dimensions', label: '筛选显示', desc: '控制前台筛选栏与条件选项的展示' },
   { id: 'books', label: '教材记录', desc: '搜索、筛选并管理每一本教材' },
 ]
 
@@ -335,7 +335,7 @@ export default function Admin() {
             <div className="quick-nav">
               <button type="button" onClick={() => setActiveSection('resource')}>更新资源认证</button>
               <button type="button" onClick={() => setActiveSection('sync')}>同步教材数据</button>
-              <button type="button" onClick={() => setActiveSection('dimensions')}>管理维度开关</button>
+              <button type="button" onClick={() => setActiveSection('dimensions')}>筛选显示设置</button>
               <button type="button" onClick={() => setActiveSection('books')}>管理教材记录</button>
             </div>
           </section>
@@ -454,8 +454,44 @@ export default function Admin() {
         {activeSection === 'dimensions' && (
           <section className="admin-panel fade-in">
             <div className="section-head">
-              <h2>维度条件开关</h2>
-              <p>条件开关会控制整个维度下的教材是否在前台显示。</p>
+              <h2>筛选显示设置</h2>
+              <p>按需控制前台展示哪些筛选栏，以及各条件选项是否出现。</p>
+            </div>
+
+            <div className="subsection-head">
+              <div>
+                <h3>前台筛选栏</h3>
+                <p>关闭后只隐藏对应筛选栏，不影响教材的正常显示。</p>
+              </div>
+            </div>
+
+            <div className="filter-group-admin-grid">
+              {CONDITION_TABS.map(item => {
+                const visible = overview?.filter_groups?.find(group => group.kind === item.kind)?.is_visible ?? true
+                return (
+                  <div className={`filter-group-admin-card ${visible ? '' : 'off'}`} key={item.kind}>
+                    <div>
+                      <h3>{item.label}</h3>
+                      <p>{visible ? '前台显示' : '前台隐藏'}</p>
+                    </div>
+                    <Switch
+                      checked={visible}
+                      disabled={busy || !overview}
+                      label={`切换前台${item.label}筛选栏`}
+                      onChange={nextVisible => withRefresh(() => toggleFilterGroup(item.kind, nextVisible, token))}
+                    />
+                  </div>
+                )
+              })}
+            </div>
+
+            <div className="subsection-divider" />
+
+            <div className="subsection-head">
+              <div>
+                <h3>条件选项显示</h3>
+                <p>关闭某项后，包含该条件的教材不会出现在前台列表。</p>
+              </div>
             </div>
 
             <div className="admin-condition-tabs">

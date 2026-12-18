@@ -37,6 +37,7 @@ export default function App() {
           <nav className="main-nav">
             <NavLink to="/" end>课本导航</NavLink>
             <NavLink to="/admin">内容后台</NavLink>
+            <a href="/extension/">浏览器插件</a>
           </nav>
         </div>
       </header>
@@ -51,8 +52,8 @@ export default function App() {
 
       <footer className="site-footer">
         <div className="container">
-          <p>按学段、学科、版本、年级和册别组织内容 · React + FastAPI + SQLite</p>
-          <p>教材数据来自本地数据库，PDF 由接口按需获取。</p>
+          <p>按学段、学科、版本、年级和册别快速查找电子课本。</p>
+          <p>教材内容以官方发布为准，仅供学习参考。</p>
         </div>
       </footer>
     </div>

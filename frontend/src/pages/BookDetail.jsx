@@ -2,13 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { getAudio, getTextbook, getTextbookToc } from '../services/api.js'
 
-const SOURCE_LABELS = {
-  catalog: '官方目录',
-  pdf: 'PDF 目录',
-  pages: '按页导航',
-  none: '暂无目录',
-}
-
 export default function BookDetail() {
   const { id } = useParams()
   const location = useLocation()
@@ -194,7 +187,7 @@ export default function BookDetail() {
             <div className="sidebar-scroll">
               {activeTab === 'toc' ? (
                 tocLoading ? (
-                  <div className="sidebar-empty">正在生成目录…</div>
+                  <div className="sidebar-empty">正在加载目录…</div>
                 ) : toc.items.length > 0 ? (
                   <div className="toc-list">
                     {toc.items.map(item => (
@@ -242,8 +235,7 @@ export default function BookDetail() {
               <div className="pdf-toolbar-info">
                 <span className="pdf-page-pill">第 {currentPage} 页</span>
                 <span className="pdf-hint">
-                  {toc.page_count ? `共 ${toc.page_count} 页 · ` : ''}
-                  {SOURCE_LABELS[toc.source] || '目录'}
+                  {toc.page_count ? `共 ${toc.page_count} 页` : 'PDF 预览'}
                 </span>
               </div>
               <div className="pdf-toolbar-actions">

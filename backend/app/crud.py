@@ -2,9 +2,10 @@ from collections.abc import Sequence
 from typing import Any
 
 from sqlalchemy import func, or_, select
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session, selectinload
 
-from .models import Grade, Period, Subject, Term, Textbook, Version
+from .models import FilterGroupSetting, Grade, Period, Subject, Term, Textbook, Version
 
 DIMENSION_MAP = {
     "period": Period,
@@ -25,6 +26,35 @@ DIMENSION_ATTRIBUTES = {
 # Conditions cascade from parent to child. A child selection never constrains
 # its parent options (for example, choosing 三年级 must not hide 初中/高中).
 DIMENSION_ORDER = list(DIMENSION_MAP.keys())
+
+
+def get_filter_group_visibility(db: Session) -> dict[str, bool]:
+    rows = db.execute(select(FilterGroupSetting)).scalars().all()
+    mapping = {row.kind: row.is_visible for row in rows}
+    missing = [kind for kind in DIMENSION_ORDER if kind not in mapping]
+    if missing:
+        db.execute(
+            sqlite_insert(FilterGroupSetting)
+            .values([{"kind": kind, "is_visible": True} for kind in missing])
+            .on_conflict_do_nothing(index_elements=["kind"])
+        )
+        db.commit()
+        rows = db.execute(select(FilterGroupSetting)).scalars().all()
+        mapping = {row.kind: row.is_visible for row in rows}
+    return {kind: mapping.get(kind, True) for kind in DIMENSION_ORDER}
+
+
+def set_filter_group_visibility(db: Session, kind: str, is_visible: bool) -> FilterGroupSetting:
+    get_filter_group_visibility(db)
+    row = db.get(FilterGroupSetting, kind)
+    if row is None:
+        row = FilterGroupSetting(kind=kind, is_visible=is_visible)
+        db.add(row)
+    else:
+        row.is_visible = is_visible
+    db.commit()
+    db.refresh(row)
+    return row
 
 
 def public_conditions():
