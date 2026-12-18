@@ -19,6 +19,7 @@ from .resource_auth import (
     update_resource_auth_setting,
 )
 from .toc import get_textbook_toc
+from .sync import SyncStatusOut, get_sync_status, start_sync_job
 from .schemas import (
     AdminDimension,
     AdminOverview,
@@ -202,6 +203,20 @@ def update_admin_resource_auth(payload: ResourceAuthUpdate, db: Session = Depend
     row = get_resource_auth_setting(db)
     return serialize_resource_auth(update_resource_auth_setting(db, row, payload))
 
+
+@admin_router.get("/sync/status", response_model=SyncStatusOut)
+def admin_sync_status(db: Session = Depends(get_db)):
+    return get_sync_status(db)
+
+
+@admin_router.post("/sync/textbooks", response_model=SyncStatusOut)
+def admin_sync_textbooks(db: Session = Depends(get_db)):
+    return start_sync_job(db, "textbooks")
+
+
+@admin_router.post("/sync/thumbnails", response_model=SyncStatusOut)
+def admin_sync_thumbnails(db: Session = Depends(get_db)):
+    return start_sync_job(db, "thumbnails")
 
 @admin_router.get("/overview", response_model=AdminOverview)
 def admin_overview(db: Session = Depends(get_db)):

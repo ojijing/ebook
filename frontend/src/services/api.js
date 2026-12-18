@@ -73,6 +73,24 @@ export function updateResourceAuth(payload, token) {
   })
 }
 
+export function getSyncStatus(token) {
+  return request('/api/admin/sync/status', { headers: { 'X-Admin-Token': token } })
+}
+
+export function startTextbookSync(token) {
+  return request('/api/admin/sync/textbooks', {
+    method: 'POST',
+    headers: { 'X-Admin-Token': token },
+  })
+}
+
+export function startThumbnailSync(token) {
+  return request('/api/admin/sync/thumbnails', {
+    method: 'POST',
+    headers: { 'X-Admin-Token': token },
+  })
+}
+
 export function toggleTextbook(id, visible, token) {
   return request(`/api/admin/textbooks/${id}`, {
     method: 'PATCH',

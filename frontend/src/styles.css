@@ -534,3 +534,40 @@ button[type="submit"] { background: linear-gradient(135deg, var(--primary), var(
   .pdf-toolbar { align-items: flex-start; flex-direction: column; }
   .pdf-frame-wrap { height: 66vh; min-height: 480px; }
 }
+
+
+/* Data sync */
+.sync-action-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+.sync-card {
+  display:grid; grid-template-columns:46px minmax(0,1fr); gap:14px; align-items:start;
+  padding:18px; border:1px solid #dcebf4; border-radius:16px;
+  background:linear-gradient(145deg,#fbfeff,#f2f8fc);
+}
+.sync-card-icon {
+  width:46px; height:46px; display:grid; place-items:center;
+  border-radius:13px; background:linear-gradient(135deg,#19a7e0,#065e9f);
+  color:#fff; font-size:18px; font-weight:800;
+}
+.sync-card-body { min-width:0; }
+.sync-card h3 { margin:0 0 7px; font-size:16px; }
+.sync-card p { margin:0; color:#65788a; font-size:12px; line-height:1.7; }
+.sync-card button {
+  grid-column:1 / -1; min-height:42px; background:linear-gradient(135deg,var(--primary),var(--primary-dark));
+  color:#fff; font-size:13px; font-weight:700; border-radius:11px;
+}
+.sync-status-panel {
+  margin-top:22px; padding:18px; border:1px solid #dcebf4; border-radius:16px;
+  background:#f8fbfd;
+}
+.sync-status-head { display:flex; align-items:center; justify-content:space-between; gap:14px; }
+.sync-status-head > div { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+.sync-status-head strong { font-size:15px; color:var(--ink); }
+.sync-status-head span { color:var(--muted); font-size:12px; }
+.sync-percent { color:var(--primary-dark)!important; font-size:18px!important; font-weight:800; }
+.sync-progress-track { height:8px; margin-top:14px; background:#e4eef5; border-radius:999px; overflow:hidden; }
+.sync-progress-track > span { display:block; height:100%; border-radius:999px; background:linear-gradient(90deg,#19a7e0,var(--primary)); transition:width .3s ease; }
+.sync-stats { display:flex; flex-wrap:wrap; gap:8px 18px; margin-top:13px; color:#52677a; font-size:12px; }
+.sync-message { margin:12px 0 0; color:var(--muted); font-size:12px; }
+@media (max-width:900px) {
+  .sync-action-grid { grid-template-columns:1fr; }
+}

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { bulkToggleDimension, getAdminOverview, getAdminTextbooks, getResourceAuth, toggleDimension, toggleTextbook, updateResourceAuth } from '../services/api.js'
+import { bulkToggleDimension, getAdminOverview, getAdminTextbooks, getResourceAuth, getSyncStatus, startTextbookSync, startThumbnailSync, toggleDimension, toggleTextbook, updateResourceAuth } from '../services/api.js'
 
 const CONDITION_TABS = [
   { kind: 'period', field: 'periods', label: '学段' },
@@ -12,6 +12,7 @@ const CONDITION_TABS = [
 const ADMIN_SECTIONS = [
   { id: 'overview', label: '数据总览', desc: '查看教材可见性与资源认证状态' },
   { id: 'resource', label: '资源认证', desc: '更新电子教材 PDF 接口的 x-nd-auth' },
+  { id: 'sync', label: '数据同步', desc: '获取最新教材列表并下载缺失缩略图' },
   { id: 'dimensions', label: '维度条件', desc: '控制学段、学科、版本、年级和册别' },
   { id: 'books', label: '教材记录', desc: '搜索、筛选并管理每一本教材' },
 ]
@@ -44,6 +45,10 @@ export default function Admin() {
   const [resourceAuthMessage, setResourceAuthMessage] = useState('')
   const [resourceAuthError, setResourceAuthError] = useState('')
 
+  const [syncStatus, setSyncStatus] = useState(null)
+  const [syncStarting, setSyncStarting] = useState(false)
+  const [syncError, setSyncError] = useState('')
+
   const [bookQuery, setBookQuery] = useState('')
   const [bookKind, setBookKind] = useState('')
   const [bookDimensionId, setBookDimensionId] = useState('')
@@ -53,6 +58,7 @@ export default function Admin() {
 
   const activeField = useMemo(() => CONDITION_TABS.find(item => item.kind === activeKind)?.field, [activeKind])
   const sectionMeta = ADMIN_SECTIONS.find(item => item.id === activeSection) || ADMIN_SECTIONS[0]
+  const syncPercent = syncStatus?.total > 0 ? Math.min(100, Math.round((syncStatus.processed / syncStatus.total) * 100)) : 0
 
   async function loadOverview(value = token) {
     setAuthError(''); setActionError('')
@@ -85,6 +91,49 @@ export default function Admin() {
   useEffect(() => {
     if (token) loadResourceAuth(token)
   }, [token])
+
+  async function loadSyncStatus(value = token) {
+    setSyncError('')
+    try {
+      const data = await getSyncStatus(value)
+      setSyncStatus(data)
+      return data
+    } catch (error) {
+      setSyncError(error.message)
+      return null
+    }
+  }
+
+  useEffect(() => {
+    if (token) loadSyncStatus(token)
+  }, [token])
+
+  useEffect(() => {
+    if (!token || !syncStatus?.running) return
+    const timer = setInterval(() => loadSyncStatus(token), 1500)
+    return () => clearInterval(timer)
+  }, [token, syncStatus?.running])
+
+  useEffect(() => {
+    if (!token || syncStatus?.running) return
+    if (syncStatus?.status === 'success') {
+      loadOverview(token)
+      setRefreshTick(value => value + 1)
+    }
+  }, [syncStatus?.running, syncStatus?.status, syncStatus?.finished_at])
+
+  async function startSync(kind) {
+    setSyncStarting(true)
+    setSyncError('')
+    try {
+      const data = kind === 'textbooks' ? await startTextbookSync(token) : await startThumbnailSync(token)
+      setSyncStatus(data)
+    } catch (error) {
+      setSyncError(error.message)
+    } finally {
+      setSyncStarting(false)
+    }
+  }
 
   useEffect(() => {
     if (!token) return
@@ -254,6 +303,7 @@ export default function Admin() {
             <span className={`status-pill ${resourceAuth?.configured ? 'on' : 'off'}`}>
               x-nd-auth {resourceAuth?.configured ? '已配置' : '未配置'}
             </span>
+            {syncStatus?.running && <span className="status-pill on">同步中</span>}
           </div>
         </header>
 
@@ -284,6 +334,7 @@ export default function Admin() {
             </div>
             <div className="quick-nav">
               <button type="button" onClick={() => setActiveSection('resource')}>更新资源认证</button>
+              <button type="button" onClick={() => setActiveSection('sync')}>同步教材数据</button>
               <button type="button" onClick={() => setActiveSection('dimensions')}>管理维度开关</button>
               <button type="button" onClick={() => setActiveSection('books')}>管理教材记录</button>
             </div>
@@ -326,6 +377,77 @@ export default function Admin() {
               {resourceAuthError && <div className="alert error">{resourceAuthError}</div>}
               <p className="settings-note">保存后会立即用于后续未缓存的 PDF 请求，无需重启服务；已缓存的 PDF 不受影响。</p>
             </form>
+          </section>
+        )}
+
+
+        {activeSection === 'sync' && (
+          <section className="admin-panel fade-in">
+            <div className="section-head">
+              <h2>数据同步</h2>
+              <p>从国家中小学智慧教育平台获取最新教材列表，并下载服务器缺失的封面缩略图。</p>
+            </div>
+
+            <div className="sync-action-grid">
+              <div className="sync-card">
+                <span className="sync-card-icon">列</span>
+                <div className="sync-card-body">
+                  <h3>获取教材列表</h3>
+                  <p>读取 data_version.json 和分片数据，更新 SQLite 中的教材、学段、学科、版本、年级和册别。已有显隐开关会保留。</p>
+                </div>
+                <button
+                  type="button"
+                  disabled={syncStatus?.running || syncStarting}
+                  onClick={() => startSync('textbooks')}
+                >开始获取教材列表</button>
+              </div>
+
+              <div className="sync-card">
+                <span className="sync-card-icon">图</span>
+                <div className="sync-card-body">
+                  <h3>下载缩略图</h3>
+                  <p>从最新教材列表获取封面地址，只下载本地缺失的缩略图，并更新数据库中的本地封面路径。</p>
+                </div>
+                <button
+                  type="button"
+                  disabled={syncStatus?.running || syncStarting}
+                  onClick={() => startSync('thumbnails')}
+                >下载缺失缩略图</button>
+              </div>
+            </div>
+
+            {syncStatus && (
+              <div className="sync-status-panel">
+                <div className="sync-status-head">
+                  <div>
+                    <strong>
+                      {syncStatus.running ? '同步进行中' : syncStatus.status === 'success' ? '上次同步成功' : syncStatus.status === 'error' ? '上次同步失败' : '暂无同步记录'}
+                    </strong>
+                    {syncStatus.kind && (
+                      <span>任务：{syncStatus.kind === 'textbooks' ? '获取教材列表' : '下载缩略图'}</span>
+                    )}
+                  </div>
+                  {syncStatus.running && <span className="sync-percent">{syncPercent}%</span>}
+                </div>
+                <div className="sync-progress-track">
+                  <span style={{ width: `${syncPercent}%` }} />
+                </div>
+                <div className="sync-stats">
+                  <span>进度：{syncStatus.processed} / {syncStatus.total || '—'}</span>
+                  {syncStatus.kind === 'textbooks' && (
+                    <><span>新增：{syncStatus.added}</span><span>更新：{syncStatus.updated}</span></>
+                  )}
+                  {syncStatus.kind === 'thumbnails' && (
+                    <><span>下载：{syncStatus.downloaded}</span><span>已存在：{syncStatus.skipped}</span></>
+                  )}
+                  <span>跳过：{syncStatus.skipped}</span>
+                  <span>失败：{syncStatus.failed}</span>
+                </div>
+                {syncStatus.message && <p className="sync-message">{syncStatus.message}</p>}
+              </div>
+            )}
+
+            {syncError && <div className="alert error">{syncError}</div>}
           </section>
         )}
 

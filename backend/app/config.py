@@ -16,6 +16,8 @@ class Settings(BaseSettings):
     smartedu_auth: str = Field(default="", validation_alias=AliasChoices("SMARTEDU_AUTH", "smartedu_auth"))
     frontend_dist: Path = BASE_DIR / "frontend" / "dist"
     pdf_dir: Path = BASE_DIR / "static" / "pdf"
+    thumbnail_dir: Path = BASE_DIR / "static" / "thumbnails"
+    material_version_url: str = "https://s-file-2.ykt.cbern.com.cn/zxx/ndrs/resources/tch_material/version/data_version.json"
     detail_base: str = "https://s-file-1.ykt.cbern.com.cn/zxx/ndrv2/resources/tch_material/details"
     audio_base: str = "https://s-file-1.ykt.cbern.com.cn/zxx/ndrs/resources"
     request_timeout: int = 30
